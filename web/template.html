@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Olist Delivery &amp; Sales Dashboard</title>
+<meta name="description" content="Interactive dashboard on 98k Olist marketplace orders: revenue, on time delivery, and how late deliveries hit review scores. Built by Dushyant Vaishnaw.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#14192b; --paper:#f6f2e8; --paper-dim:#ede7d8; --card:#fff;
+  --brass:#c08a3e; --teal:#3c6e68; --rust:#a84a3a; --grey:#9aa0b4;
+  --text:#1f2430; --dim:#5b6178; --line:#d8d2c0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--paper);color:var(--text);font-family:'IBM Plex Sans',sans-serif;line-height:1.5}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-0.01em}
+.mono{font-family:'IBM Plex Mono',monospace}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+header{background:var(--ink);color:#fff;padding:26px 0 22px}
+header .tag{font-family:'IBM Plex Mono',monospace;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#e3c48f}
+header h1{font-size:26px;margin:6px 0 4px}
+header p{color:#aab0c9;font-size:14px;max-width:760px}
+header a{color:#e3c48f}
+.filters{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:12px 0}
+.filters .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;cursor:pointer;font-family:inherit;color:var(--text)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+label{font-size:12px;color:var(--dim);display:flex;align-items:center;gap:6px}
+select{font-family:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--text)}
+button.reset{font-family:inherit;font-size:12.5px;border:none;background:none;color:var(--teal);font-weight:600;cursor:pointer;text-decoration:underline}
+.active-note{font-size:12px;color:var(--dim);font-family:'IBM Plex Mono',monospace}
+main{padding:22px 20px 40px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--dim)}
+.kpi .v{font-family:'Space Grotesk',sans-serif;font-size:24px;font-weight:700;margin-top:2px}
+.kpi .s{font-size:11.5px;color:var(--dim);font-family:'IBM Plex Mono',monospace}
+.kpi .s.up{color:var(--teal)} .kpi .s.down{color:var(--rust)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px}
+.panel.wide{grid-column:1/-1}
+.panel h3{font-size:15px;margin-bottom:2px}
+.panel .sub{font-size:12px;color:var(--dim);margin-bottom:10px}
+.chart{position:relative;height:280px}
+.chart.tall{height:420px}
+.notes{font-size:13.5px;color:var(--dim)}
+.notes li{margin:0 0 8px 16px}
+.notes strong{color:var(--text)}
+footer{font-size:12px;color:var(--dim);padding:24px 0 40px;border-top:1px solid var(--line)}
+footer a{color:var(--teal)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:1fr}}
+@media(max-width:700px){.filters{position:static}}
+@media(max-width:520px){.kpis{grid-template-columns:repeat(2,1fr)}header h1{font-size:22px}.chart.tall{height:520px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="tag">Olist marketplace &middot; Jan 2017 to Aug 2018 &middot; 97,905 orders</div>
+    <h1>Delivery &amp; Sales Dashboard</h1>
+    <p>How the business grew, whether orders showed up on time, and what late deliveries did to reviews. Filter by region, state, or date range. Click a bar in the state chart to filter to that state.</p>
+  </div>
+</header>
+
+<div class="filters">
+  <div class="wrap">
+    <div class="chips" id="regionChips"></div>
+    <label>State <select id="stateSel"></select></label>
+    <label>From <select id="fromSel"></select></label>
+    <label>To <select id="toSel"></select></label>
+    <button class="reset" id="resetBtn">Reset</button>
+    <span class="active-note" id="activeNote"></span>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="kpis">
+    <div class="kpi"><div class="l">GMV</div><div class="v" id="kGmv"></div><div class="s" id="kGmvS"></div></div>
+    <div class="kpi"><div class="l">Orders</div><div class="v" id="kOrders"></div><div class="s" id="kOrdersS"></div></div>
+    <div class="kpi"><div class="l">Avg order</div><div class="v" id="kAov"></div><div class="s" id="kAovS"></div></div>
+    <div class="kpi"><div class="l">On time</div><div class="v" id="kOnTime"></div><div class="s" id="kOnTimeS"></div></div>
+    <div class="kpi"><div class="l">Avg delivery</div><div class="v" id="kDays"></div><div class="s" id="kDaysS"></div></div>
+    <div class="kpi"><div class="l">Avg review</div><div class="v" id="kReview"></div><div class="s" id="kReviewS"></div></div>
+  </div>
+
+  <div class="grid">
+    <div class="panel wide">
+      <h3>Monthly GMV and on time delivery</h3>
+      <div class="sub">Bars: GMV (R$). Line: % delivered on or before the promised date.</div>
+      <div class="chart"><canvas id="cTrend"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Review score vs delivery date</h3>
+      <div class="sub">Average review by how early or late the order arrived vs the promised date.</div>
+      <div class="chart"><canvas id="cLate"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Top categories by revenue</h3>
+      <div class="sub">Item revenue (R$), excludes freight.</div>
+      <div class="chart"><canvas id="cCat"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>Late % by customer state</h3>
+      <div class="sub">States with 200+ delivered orders in the selection. Click a bar to filter.</div>
+      <div class="chart tall"><canvas id="cState"></canvas></div>
+    </div>
+    <div class="panel">
+      <h3>What stands out</h3>
+      <div class="sub">Based on the full date range, all states.</div>
+      <ul class="notes">
+        <li><strong>Growth is all volume.</strong> Jan to Aug GMV went from R$3.58M (2017) to R$8.60M (2018). Average order value barely moved (R$158 to R$161).</li>
+        <li><strong>Late kills reviews.</strong> On time orders average about 4.3 stars. Even 1 to 3 days late drops that to 3.3, and 8+ days late averages 1.7 with 70% one star reviews.</li>
+        <li><strong>Two on time collapses.</strong> Black Friday Nov 2017 (87.6%) and Feb to Mar 2018 (85.9% and 81.0%), when volume wasn't unusually high.</li>
+        <li><strong>The Northeast gets it worst.</strong> Alagoas (21.5% late) and Maranhão (17.5%) are at the bottom, vs 4.5% in São Paulo. Rio is 12.1% late on far more volume than either.</li>
+        <li><strong>Late first orders cost repeat buyers.</strong> 1.99% of customers with a late first delivery ever came back vs 2.93% on time (z = -3.29). Details in the SQL repo.</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    Data: <a href="https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce" target="_blank" rel="noopener">Brazilian E-Commerce Public Dataset by Olist</a> (CC BY-NC-SA 4.0). Canceled and unavailable orders excluded.
+    Built by Dushyant Vaishnaw &middot;
+    <a href="https://github.com/dushyanttvaishnaw-cell/olist-delivery-dashboard" target="_blank" rel="noopener">dashboard repo</a> &middot;
+    <a href="https://github.com/dushyanttvaishnaw-cell/olist-ecommerce-sql" target="_blank" rel="noopener">SQL analysis</a> &middot;
+    <a href="https://dushyantsportfolio.netlify.app" target="_blank" rel="noopener">portfolio</a>
+  </div>
+</footer>
+
+<script>/*__CHARTJS__*/</script>
+<script>
+const D = /*__DATA__*/;
+
+// ---------- unpack ----------
+const MONTHS = D.months, STATES = D.states, BUCKETS = D.buckets, CATS = D.cats;
+const REGION = D.region;            // state -> region
+const ms = D.ms.map(r => ({m:r[0], s:r[1], orders:r[2], gmv:r[3], delivered:r[4], late:r[5], days:r[6], reviews:r[7], sumRev:r[8], one:r[9]}));
+const lr = D.lr.map(r => ({m:r[0], s:r[1], b:r[2], orders:r[3], sumRev:r[4], reviews:r[5]}));
+const cs = D.cs.map(r => ({m:r[0], s:r[1], c:r[2], rev:r[3]}));
+
+const C = {ink:'#14192b', teal:'#3c6e68', brass:'#c08a3e', rust:'#a84a3a', grey:'#9aa0b4', line:'#e6e0d0'};
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.font.size = 11.5;
+Chart.defaults.color = '#5b6178';
+Chart.defaults.plugins.legend.display = false;
+
+// ---------- state ----------
+const st = {region:'All', state:'All', from:0, to:MONTHS.length - 1};
+
+function inSel(r){
+  if (r.m < st.from || r.m > st.to) return false;
+  if (st.state !== 'All') return STATES[r.s] === st.state;
+  if (st.region !== 'All') return REGION[STATES[r.s]] === st.region;
+  return true;
+}
+// for the state chart: ignore the single state filter so you can still see the others
+function inSelNoState(r){
+  if (r.m < st.from || r.m > st.to) return false;
+  if (st.region !== 'All') return REGION[STATES[r.s]] === st.region;
+  return true;
+}
+// previous period of the same length, for KPI deltas
+function inPrev(r){
+  const len = st.to - st.from + 1, pf = st.from - len, pt = st.from - 1;
+  if (pf < 0) return false;
+  if (r.m < pf || r.m > pt) return false;
+  if (st.state !== 'All') return STATES[r.s] === st.state;
+  if (st.region !== 'All') return REGION[STATES[r.s]] === st.region;
+  return true;
+}
+
+// ---------- formatting ----------
+const fmtR = v => v >= 1e6 ? 'R$' + (v/1e6).toFixed(2) + 'M' : v >= 1e3 ? 'R$' + (v/1e3).toFixed(0) + 'k' : 'R$' + v.toFixed(0);
+const fmtN = v => v.toLocaleString('en-US');
+const mLabel = i => { const [y, m] = MONTHS[i].split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m - 1] + ' ' + y.slice(2); };
+
+function agg(rows){
+  const a = {orders:0, gmv:0, delivered:0, late:0, days:0, reviews:0, sumRev:0, one:0};
+  rows.forEach(r => { for (const k in a) a[k] += r[k]; });
+  a.aov = a.orders ? a.gmv / a.orders : 0;
+  a.onTime = a.delivered ? 100 * (1 - a.late / a.delivered) : 0;
+  a.avgDays = a.delivered ? a.days / a.delivered : 0;
+  a.avgRev = a.reviews ? a.sumRev / a.reviews : 0;
+  return a;
+}
+
+function delta(el, cur, prev, kind){
+  const e = document.getElementById(el);
+  if (prev == null){ e.textContent = 'no prior period'; e.className = 's'; return; }
+  let txt, good;
+  if (kind === 'pct'){ const d = 100 * (cur / prev - 1); txt = (d >= 0 ? '+' : '') + d.toFixed(1) + '% vs prior'; good = d >= 0; }
+  else if (kind === 'pp'){ const d = cur - prev; txt = (d >= 0 ? '+' : '') + d.toFixed(1) + ' pts vs prior'; good = d >= 0; }
+  else if (kind === 'days'){ const d = cur - prev; txt = (d >= 0 ? '+' : '') + d.toFixed(1) + ' days vs prior'; good = d <= 0; }
+  else { const d = cur - prev; txt = (d >= 0 ? '+' : '') + d.toFixed(2) + ' vs prior'; good = d >= 0; }
+  e.textContent = txt; e.className = 's ' + (good ? 'up' : 'down');
+}
+
+// ---------- charts ----------
+const trend = new Chart(document.getElementById('cTrend'), {
+  data: {labels: [], datasets: [
+    {type:'bar', label:'GMV', data:[], backgroundColor:C.teal, yAxisID:'y', borderRadius:2, order:2},
+    {type:'line', label:'On time %', data:[], borderColor:C.rust, backgroundColor:C.rust, yAxisID:'y1', tension:.25, pointRadius:2.5, order:1}
+  ]},
+  options: {maintainAspectRatio:false, interaction:{mode:'index', intersect:false},
+    plugins:{legend:{display:true, position:'top', align:'end', labels:{boxWidth:10, boxHeight:10}},
+      tooltip:{callbacks:{label: c => c.dataset.label === 'GMV' ? ' GMV ' + fmtR(c.raw) : ' On time ' + c.raw.toFixed(1) + '%'}}},
+    scales:{x:{grid:{display:false}}, y:{grid:{color:C.line}, ticks:{callback:v => fmtR(v)}},
+      y1:{position:'right', min:70, max:100, grid:{display:false}, ticks:{callback:v => v + '%'}}}}
+});
+
+const late = new Chart(document.getElementById('cLate'), {
+  type:'bar',
+  data:{labels:BUCKETS, datasets:[{data:[], backgroundColor:[C.teal, C.teal, C.brass, C.rust, C.rust], borderRadius:3}]},
+  options:{maintainAspectRatio:false, scales:{y:{min:0, max:5, grid:{color:C.line}}, x:{grid:{display:false}}},
+    plugins:{tooltip:{callbacks:{label:c => ' avg ' + c.raw.toFixed(2) + ' stars (' + fmtN(late._n[c.dataIndex]) + ' orders)'}}}}
+});
+
+const cat = new Chart(document.getElementById('cCat'), {
+  type:'bar',
+  data:{labels:[], datasets:[{data:[], backgroundColor:C.brass, borderRadius:2}]},
+  options:{indexAxis:'y', maintainAspectRatio:false, scales:{x:{grid:{color:C.line}, ticks:{callback:v => fmtR(v)}}, y:{grid:{display:false}}},
+    plugins:{tooltip:{callbacks:{label:c => ' ' + fmtR(c.raw)}}}}
+});
+
+const stateChart = new Chart(document.getElementById('cState'), {
+  type:'bar',
+  data:{labels:[], datasets:[{data:[], backgroundColor:[], borderRadius:2}]},
+  options:{indexAxis:'y', maintainAspectRatio:false,
+    scales:{x:{grid:{color:C.line}, ticks:{callback:v => v + '%'}}, y:{grid:{display:false}, ticks:{autoSkip:false, font:{size:10.5}}}},
+    plugins:{tooltip:{callbacks:{label:c => ' ' + c.raw.toFixed(1) + '% late (' + fmtN(stateChart._n[c.dataIndex]) + ' delivered)'}}},
+    onClick:(e, els) => { if (!els.length) return; const s = stateChart.data.labels[els[0].index];
+      st.state = (st.state === s) ? 'All' : s; syncControls(); render(); },
+    onHover:(e, els) => { e.native.target.style.cursor = els.length ? 'pointer' : 'default'; }}
+});
+
+// ---------- render ----------
+function render(){
+  const cur = agg(ms.filter(inSel)), prev = agg(ms.filter(inPrev));
+  document.getElementById('kGmv').textContent = fmtR(cur.gmv);
+  document.getElementById('kOrders').textContent = fmtN(cur.orders);
+  document.getElementById('kAov').textContent = 'R$' + cur.aov.toFixed(0);
+  document.getElementById('kOnTime').textContent = cur.onTime.toFixed(1) + '%';
+  document.getElementById('kDays').textContent = cur.avgDays.toFixed(1) + 'd';
+  document.getElementById('kReview').textContent = cur.avgRev.toFixed(2);
+  delta('kGmvS', cur.gmv, prev.orders ? prev.gmv : null, 'pct');
+  delta('kOrdersS', cur.orders, prev.orders ? prev.orders : null, 'pct');
+  delta('kAovS', cur.aov, prev.orders ? prev.aov : null, 'pct');
+  delta('kOnTimeS', cur.onTime, prev.orders ? prev.onTime : null, 'pp');
+  delta('kDaysS', cur.avgDays, prev.orders ? prev.avgDays : null, 'days');
+  delta('kReviewS', cur.avgRev, prev.orders ? prev.avgRev : null, 'stars');
+  if (!prev.orders) ['kGmvS','kOrdersS','kAovS','kOnTimeS','kDaysS','kReviewS'].forEach(id => { const e = document.getElementById(id); e.textContent = 'no prior period'; e.className = 's'; });
+
+  // trend
+  const labels = [], g = [], ot = [];
+  for (let i = st.from; i <= st.to; i++){
+    const a = agg(ms.filter(r => r.m === i && inSel(r)));
+    labels.push(mLabel(i)); g.push(a.gmv); ot.push(a.delivered ? a.onTime : null);
+  }
+  const lo = Math.min(...ot.filter(v => v !== null));
+  trend.options.scales.y1.min = lo < 70 ? Math.floor((lo - 5) / 10) * 10 : 70;
+  trend.data.labels = labels; trend.data.datasets[0].data = g; trend.data.datasets[1].data = ot; trend.update();
+
+  // late buckets
+  const bs = BUCKETS.map(() => ({s:0, n:0, o:0}));
+  lr.filter(inSel).forEach(r => { bs[r.b].s += r.sumRev; bs[r.b].n += r.reviews; bs[r.b].o += r.orders; });
+  late.data.datasets[0].data = bs.map(b => b.n ? b.s / b.n : 0); late._n = bs.map(b => b.o); late.update();
+
+  // categories
+  const cm = {};
+  cs.filter(inSel).forEach(r => { cm[r.c] = (cm[r.c] || 0) + r.rev; });
+  const top = Object.entries(cm).filter(([c]) => CATS[c] !== 'other').sort((a, b) => b[1] - a[1]).slice(0, 10);
+  cat.data.labels = top.map(([c]) => CATS[c].replace(/_/g, ' '));
+  cat.data.datasets[0].data = top.map(([, v]) => v); cat.update();
+
+  // states
+  const sm = {};
+  ms.filter(inSelNoState).forEach(r => { const s = STATES[r.s]; sm[s] = sm[s] || {d:0, l:0}; sm[s].d += r.delivered; sm[s].l += r.late; });
+  const rows = Object.entries(sm).filter(([, v]) => v.d >= 200).map(([s, v]) => [s, 100 * v.l / v.d, v.d]).sort((a, b) => b[1] - a[1]);
+  stateChart.data.labels = rows.map(r => r[0]);
+  stateChart.data.datasets[0].data = rows.map(r => r[1]);
+  stateChart.data.datasets[0].backgroundColor = rows.map(r => st.state === 'All' || st.state === r[0] ? (r[1] >= 12 ? C.rust : r[1] >= 8 ? C.brass : C.teal) : '#d9d4c6');
+  stateChart._n = rows.map(r => r[2]); stateChart.update();
+
+  const parts = [];
+  if (st.region !== 'All') parts.push(st.region);
+  if (st.state !== 'All') parts.push(st.state);
+  parts.push(mLabel(st.from) + ' to ' + mLabel(st.to));
+  document.getElementById('activeNote').textContent = parts.join(' / ');
+}
+
+// ---------- controls ----------
+const regions = ['All', 'Southeast', 'South', 'Center-West', 'Northeast', 'North'];
+const chipBox = document.getElementById('regionChips');
+regions.forEach(r => { const b = document.createElement('button'); b.className = 'chip'; b.textContent = r === 'All' ? 'All regions' : r;
+  b.onclick = () => { st.region = r; st.state = 'All'; syncControls(); render(); }; b.dataset.r = r; chipBox.appendChild(b); });
+const stateSel = document.getElementById('stateSel'), fromSel = document.getElementById('fromSel'), toSel = document.getElementById('toSel');
+MONTHS.forEach((m, i) => { fromSel.add(new Option(mLabel(i), i)); toSel.add(new Option(mLabel(i), i)); });
+
+function syncControls(){
+  chipBox.querySelectorAll('.chip').forEach(b => b.classList.toggle('on', b.dataset.r === st.region));
+  const avail = STATES.filter(s => st.region === 'All' || REGION[s] === st.region).sort();
+  stateSel.innerHTML = ''; stateSel.add(new Option('All', 'All')); avail.forEach(s => stateSel.add(new Option(s, s)));
+  stateSel.value = st.state; fromSel.value = st.from; toSel.value = st.to;
+}
+stateSel.onchange = () => { st.state = stateSel.value; if (st.state !== 'All') st.region = 'All'; syncControls(); render(); };
+fromSel.onchange = () => { st.from = +fromSel.value; if (st.from > st.to) st.to = st.from; syncControls(); render(); };
+toSel.onchange = () => { st.to = +toSel.value; if (st.to < st.from) st.from = st.to; syncControls(); render(); };
+document.getElementById('resetBtn').onclick = () => { st.region = 'All'; st.state = 'All'; st.from = 0; st.to = MONTHS.length - 1; syncControls(); render(); };
+
+// allow ?state=SP&from=2018-01 style links
+const q = new URLSearchParams(location.search);
+if (q.get('region') && regions.includes(q.get('region'))) st.region = q.get('region');
+if (q.get('state') && STATES.includes(q.get('state'))) st.state = q.get('state');
+if (q.get('from') && MONTHS.includes(q.get('from'))) st.from = MONTHS.indexOf(q.get('from'));
+if (q.get('to') && MONTHS.includes(q.get('to'))) st.to = MONTHS.indexOf(q.get('to'));
+syncControls(); render();
+</script>
+</body>
+</html>
