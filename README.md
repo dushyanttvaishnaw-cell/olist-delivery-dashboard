@@ -1,7 +1,7 @@
 # Olist Delivery & Sales Dashboard
 
-**Live dashboard: https://dushyantsportfolio.netlify.app/olist-dashboard/**
-
+**Live dashboard: [https://dushyantsportfolio.netlify.app/olist-dashboard/**
+](https://beeslivedashboard.netlify.app/)
 Interactive dashboard on 97,905 orders from Olist, a Brazilian online marketplace (Jan 2017 to Aug 2018). It answers three things a marketplace ops team would actually ask every week: how fast are sales growing, are orders getting there on time, and what happens to reviews when they don't.
 
 ![overview](screenshots/01_overview.png)
